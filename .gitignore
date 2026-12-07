@@ -1,0 +1,28 @@
+# Environment files
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Dependencies and generated output
+node_modules/
+mobile/
+frontend/dist/
+mobile/dist/
+mobile/web-build/
+mobile/.expo/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local Django data
+backend/db.sqlite3
+backend/media/
+
+# Operating system files
+.DS_Store
