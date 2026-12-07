@@ -97,3 +97,15 @@ Resource endpoints are mounted under `/api/v1/resources/`:
 Filter resources with `resource_type`, `language`, `category`, and `search` query parameters. Employees and administrators can request inactive resources with `include_inactive=true`.
 
 The resource schema migration is prepared at `backend/apps/resources/migrations/0001_initial.py` but has not been applied to SQLite. Review the migration before running `python manage.py migrate`.
+
+## Teacher chatbot website (Karigar Teacher Assistant)
+
+The teacher chatbot now runs as a mobile-friendly website in `frontend/` instead of WhatsApp. It reuses the existing session login (`/api/v1/auth/`) and resource list (`/api/v1/resources/`) APIs; no Django models, migrations, authentication or resource APIs were changed.
+
+- After signing in, teachers see the welcome screen and a ☰ Menu with ATL Syllabus, Introduction to ATL, ATL Videos, Timetable & Activities, Notes & Resources, and Ask a Question.
+- The interface is available in English, Hindi and Marathi (`frontend/src/locales/`).
+- Typed questions are matched by keyword against the titles, tags, categories and descriptions of approved (active) resources. Answers list the matching resources with their original links. When nothing matches reliably, the chatbot says so instead of guessing. No paid AI service is used.
+- Menu sections pick resources by category. Employees can place a resource in a section by setting its category to the section name, for example `ATL Syllabus`, `Introduction to ATL`, `Timetable & Activities`, or `Notes & Resources`. All video resources appear under ATL Videos, and all PDF, Word, PowerPoint and Excel resources appear under Notes & Resources.
+- Hindi and Marathi questions are matched through a small editable glossary in `frontend/src/features/chatbot/search.ts`.
+
+During development, Vite forwards `/api` requests to Django at `http://127.0.0.1:8000` (override with `DJANGO_DEV_URL`), so session and CSRF cookies work without extra settings. Run Django with `python manage.py runserver` and the frontend with `npm run dev`, then open `http://localhost:5173`. On a phone on the same Wi-Fi network, run `npm run dev -- --host` and add the computer's IP address to `DJANGO_ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`.
