@@ -1,36 +1,65 @@
+import { useEffect, useState } from "react";
+
+import { LoginScreen } from "./features/authentication/LoginScreen";
+import { ChatScreen } from "./features/chatbot/ChatScreen";
+import { getMessages, loadLanguage, saveLanguage } from "./locales";
+import { getCurrentUser, logout, type User } from "./services/api/auth";
+import type { LanguageCode } from "./services/api/resources";
+
+type Session = { status: "checking" } | { status: "signed-out" } | { status: "signed-in"; user: User };
+
 function App() {
+  const [language, setLanguage] = useState<LanguageCode>(loadLanguage);
+  const [session, setSession] = useState<Session>({ status: "checking" });
+  const t = getMessages(language);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
+  // Reuse an existing Django session if the teacher is already signed in.
+  useEffect(() => {
+    getCurrentUser()
+      .then((user) => setSession({ status: "signed-in", user }))
+      .catch(() => setSession({ status: "signed-out" }));
+  }, []);
+
+  const changeLanguage = (next: LanguageCode) => {
+    setLanguage(next);
+    saveLanguage(next);
+  };
+
+  const signOut = async () => {
+    try {
+      await logout();
+    } finally {
+      setSession({ status: "signed-out" });
+    }
+  };
+
+  if (session.status === "checking") {
+    return <div className="loading-screen">{t.appName}</div>;
+  }
+
+  if (session.status === "signed-out") {
+    return (
+      <LoginScreen
+        t={t}
+        language={language}
+        onLanguageChange={changeLanguage}
+        onLogin={(user) => setSession({ status: "signed-in", user })}
+      />
+    );
+  }
+
   return (
-    <div className="app-shell">
-      <header className="topbar">
-        <a className="brand" href="/" aria-label="AtalBot home">
-          <span className="brand-mark" aria-hidden="true">
-            A
-          </span>
-          <span>AtalBot</span>
-        </a>
-        <span className="topbar-label">Learning workspace</span>
-      </header>
-
-      <main className="main-content">
-        <section className="welcome-panel" aria-labelledby="welcome-title">
-          <p className="eyebrow">A thoughtful space to learn</p>
-          <h1 id="welcome-title">Your learning workspace starts here.</h1>
-          <p className="welcome-copy">
-            AtalBot is being prepared. This responsive foundation is ready for
-            the next parts of the application.
-          </p>
-          <div className="status-note" role="status">
-            <span className="status-indicator" aria-hidden="true" />
-            <span>Foundation ready</span>
-          </div>
-        </section>
-      </main>
-
-      <footer className="footer">
-        <span>AtalBot</span>
-        <span>Built for learning, on every screen.</span>
-      </footer>
-    </div>
+    <ChatScreen
+      user={session.user}
+      language={language}
+      t={t}
+      onLanguageChange={changeLanguage}
+      onLogout={signOut}
+    />
   );
 }
 
