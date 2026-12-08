@@ -2,11 +2,12 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 
 import { LanguageSwitcher } from "../../components/LanguageSwitcher";
 import { format, type Messages } from "../../locales";
+import { askRagQuestion, type RagPassage } from "../../services/api/chatbot";
 import type { User } from "../../services/api/auth";
 import { listResources, type LanguageCode, type Resource } from "../../services/api/resources";
 import { MENU_ORDER, resourcesForSection, type MenuKey } from "./menu";
 import { ResourceCard } from "./ResourceCard";
-import { extractKeywords, findRelevantResources, sortByLanguage } from "./search";
+import { sortByLanguage } from "./search";
 
 const MAX_SECTION_RESULTS = 10;
 
@@ -15,6 +16,7 @@ interface ChatMessage {
   from: "user" | "bot";
   text: string;
   resources?: Resource[];
+  passages?: RagPassage[];
   note?: string;
   tone?: "warning";
 }
@@ -114,26 +116,24 @@ export function ChatScreen({ user, language, t, onLanguageChange, onLogout }: Ch
     if (!question || busy) return;
     setInput("");
     push({ from: "user", text: question });
-
-    const { groups, genericOnly } = extractKeywords(question);
-    if (groups.length === 0 && !genericOnly) {
-      push({ from: "bot", text: t.tooShort });
-      return;
-    }
-
-    void withResources((resources) => {
-      // "What is ATL?" has no specific keyword: answer with the introduction section.
-      if (genericOnly) {
-        showSection("introduction", resources, t.menu.introduction);
-        return;
-      }
-      const found = findRelevantResources(question, resources, language);
-      if (found.length === 0) {
-        push({ from: "bot", text: t.noReliableAnswer, tone: "warning" });
-      } else {
-        push({ from: "bot", text: t.answerFound, resources: found, note: languageNote(found) });
-      }
-    });
+    setBusy(true);
+    void askRagQuestion(question)
+      .then(({ passages }) => {
+        if (passages.length === 0) {
+          push({ from: "bot", text: t.noReliableAnswer, tone: "warning" });
+          return;
+        }
+        push({
+          from: "bot",
+          text: t.ragEvidenceFound,
+          passages,
+          note: languageNote(passages.map((passage) => passage.resource)),
+        });
+      })
+      .catch(() => {
+        push({ from: "bot", text: t.loadError, tone: "warning" });
+      })
+      .finally(() => setBusy(false));
   };
 
   return (
@@ -158,7 +158,7 @@ export function ChatScreen({ user, language, t, onLanguageChange, onLogout }: Ch
 
       <main className="chat-log" aria-live="polite">
         <section className="welcome-card" aria-label={t.appName}>
-          <p className="welcome-hi">{t.greeting}</p>
+
           <h1>{t.appName}</h1>
           <p className="welcome-namaskar">{t.namaskar}</p>
           <p className="welcome-help">{t.helpPrompt}</p>
@@ -175,6 +175,28 @@ export function ChatScreen({ user, language, t, onLanguageChange, onLogout }: Ch
                 <div className="resource-list">
                   {message.resources.map((resource) => (
                     <ResourceCard key={resource.id} resource={resource} t={t} />
+                  ))}
+                </div>
+              )}
+              {message.passages && (
+                <div className="resource-list">
+                  {message.passages.map((passage, index) => (
+                    <div
+                      className="rag-passage"
+                      key={`${passage.resource.id}-${passage.page_number}-${passage.start_seconds}-${index}`}
+                    >
+                      <ResourceCard resource={passage.resource} t={t} />
+                      {(passage.page_number !== null || passage.start_seconds !== null) && (
+                        <p className="bubble-note">
+                          {passage.page_number !== null
+                            ? format(t.citationPage, { page: String(passage.page_number) })
+                            : format(t.citationTime, {
+                                time: formatTimestamp(passage.start_seconds ?? 0),
+                              })}
+                        </p>
+                      )}
+                      <blockquote className="rag-excerpt">{passage.excerpt}</blockquote>
+                    </div>
                   ))}
                 </div>
               )}
@@ -247,4 +269,14 @@ export function ChatScreen({ user, language, t, onLanguageChange, onLogout }: Ch
       )}
     </div>
   );
+}
+
+function formatTimestamp(seconds: number): string {
+  const totalSeconds = Math.floor(seconds);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const remainingSeconds = totalSeconds % 60;
+  return hours > 0
+    ? `${hours}:${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`
+    : `${minutes}:${String(remainingSeconds).padStart(2, "0")}`;
 }

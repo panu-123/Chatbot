@@ -11,8 +11,23 @@ export interface User {
   date_joined: string;
 }
 
+export interface RegistrationData {
+  email: string;
+  password: string;
+  first_name: string;
+  last_name: string;
+  account_type: "teacher" | "student" | "employee";
+}
+
 export function getCurrentUser() {
   return apiRequest<User>("/auth/me/");
+}
+
+export function register(data: RegistrationData) {
+  return apiRequest<{ detail: string; user: User }>("/auth/register/", {
+    method: "POST",
+    body: data,
+  });
 }
 
 export async function login(email: string, password: string) {

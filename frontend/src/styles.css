@@ -452,6 +452,22 @@ select:focus-visible {
   font-size: 0.86rem;
 }
 
+.rag-passage {
+  display: grid;
+  gap: 4px;
+}
+
+.rag-excerpt {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--color-border);
+  border-radius: 8px;
+  background: #fafbfd;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
 .resource-meta {
   display: flex;
   flex-wrap: wrap;
@@ -642,10 +658,45 @@ select:focus-visible {
   font-size: 1rem;
 }
 
+.field select {
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 1rem;
+}
+
 .form-error {
   margin: 0;
   color: #b42318;
   font-size: 0.88rem;
+}
+
+.field-error {
+  color: #b42318;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.form-success {
+  margin: 0;
+  color: #18794e;
+  font-size: 0.88rem;
+}
+
+.auth-switch {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.auth-switch .text-button {
+  color: var(--color-accent);
+  font-weight: 700;
 }
 
 @media (min-width: 761px) {

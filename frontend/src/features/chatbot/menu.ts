@@ -11,6 +11,7 @@ export const MENU_ORDER: MenuKey[] = [
   "videos",
   "timetable",
   "notes",
+  "news",
   "ask",
 ];
 
@@ -23,11 +24,11 @@ export const MENU_ORDER: MenuKey[] = [
  */
 const SECTION_RULES: Record<Exclude<MenuKey, "ask">, { categories: string[]; keywords: string }> = {
   syllabus: {
-    categories: ["ATL Syllabus", "Syllabus", "Curriculum"],
+    categories: ["ATL Syllabus", "Syllabus", "Curriculum", "ATL Curriculum", "ATL Course","syllabus", "level 1"],
     keywords: "syllabus curriculum",
   },
   introduction: {
-    categories: ["Introduction to ATL", "Introduction", "About ATL"],
+    categories: ["Introduction to ATL", "Introduction", "About ATL","intro ATL"],
     keywords: "introduction overview",
   },
   videos: {
@@ -41,6 +42,10 @@ const SECTION_RULES: Record<Exclude<MenuKey, "ask">, { categories: string[]; key
   notes: {
     categories: ["Notes & Resources", "Notes", "Resources"],
     keywords: "notes handbook guide manual",
+  },
+  news: {
+    categories: ["AIM News"],
+    keywords: "",
   },
 };
 

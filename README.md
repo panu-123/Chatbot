@@ -58,7 +58,7 @@ The `locales/` folders reserve space for English, Hindi, and Marathi text. The r
 
 ## Scope
 
-The frontend remains a folder-structure placeholder. No student learning module or student dashboard is included.
+The teacher chatbot website is implemented in the frontend. No student learning module or student dashboard is included.
 
 ## Backend development database and accounts
 
@@ -80,6 +80,8 @@ Authentication uses Django REST Framework session cookies and CSRF protection. B
 
 Passwords are validated using Django's configured validators and are write-only in the API. The login response uses a generic invalid-credentials message.
 
+Superusers can manage authentication accounts in the Django admin at `/admin/`.
+
 ## Resource management
 
 The Django resource app stores resource metadata, tags, configured storage locations, and object-key references. It does not store or upload file contents. Local paths and object-storage URIs (S3-compatible, Azure Blob, or Google Cloud) are configured as storage locations; credentials must be provided outside the database. Resource list responses are paginated.
@@ -94,17 +96,22 @@ Resource endpoints are mounted under `/api/v1/resources/`:
 - `GET` and `POST /storage-locations/` list or configure storage locations.
 - `GET`, `PUT`, or `PATCH /storage-locations/<id>/` retrieve or update a storage location.
 
+Superusers can manage resources, tags, storage locations, and storage references in the Django admin.
+
 Filter resources with `resource_type`, `language`, `category`, and `search` query parameters. Employees and administrators can request inactive resources with `include_inactive=true`.
 
-The resource schema migration is prepared at `backend/apps/resources/migrations/0001_initial.py` but has not been applied to SQLite. Review the migration before running `python manage.py migrate`.
+The resource schema migration is at `backend/apps/resources/migrations/0001_initial.py`. Check its status with `python manage.py showmigrations resources` and review it before running `python manage.py migrate`.
 
 ## Teacher chatbot website (Karigar Teacher Assistant)
 
-The teacher chatbot now runs as a mobile-friendly website in `frontend/` instead of WhatsApp. It reuses the existing session login (`/api/v1/auth/`) and resource list (`/api/v1/resources/`) APIs; no Django models, migrations, authentication or resource APIs were changed.
+The teacher chatbot now runs as a mobile-friendly website in `frontend/` instead of WhatsApp. It reuses the existing session login (`/api/v1/auth/`) and resource list (`/api/v1/resources/`) APIs.
 
 - After signing in, teachers see the welcome screen and a ☰ Menu with ATL Syllabus, Introduction to ATL, ATL Videos, Timetable & Activities, Notes & Resources, and Ask a Question.
+- The AIM News menu lists ATL- and education-related links from the AIM news index. Run `python manage.py import_aim_news --dry-run` in `backend/` to preview them, then `python manage.py import_aim_news --created-by employee@example.org` to add or refresh the resource records. The importer stores article titles, publication metadata, and source links; it does not copy full news articles or download article bodies.
 - The interface is available in English, Hindi and Marathi (`frontend/src/locales/`).
-- Typed questions are matched by keyword against the titles, tags, categories and descriptions of approved (active) resources. Answers list the matching resources with their original links. When nothing matches reliably, the chatbot says so instead of guessing. No paid AI service is used.
+- Typed questions are sent to the authenticated `/api/v1/chatbot/ask/` endpoint. It retrieves passages from indexed ATL documents using BM25 lexical ranking and returns verbatim excerpts with PDF page or video timestamp citations. It does not generate or paraphrase answers and does not use a hosted AI service.
+- Install backend dependencies from `backend/` with `python -m pip install -r requirements.txt`, then apply migrations with `python manage.py migrate`. Index the included PDFs using `python manage.py index_rag_documents --created-by employee@example.org`; this creates resource records and searchable chunks and is safe to rerun after the documents change.
+- Video links are listed as resources, but the current database has no transcripts. To index captions, add UTF-8 `.vtt`, `.srt`, or `.txt` files under `backend/apps/resources/formats/video/transcripts/`, naming each file with the exact YouTube video ID (for example `fNFdUVxg-zo.vtt`), then rerun the indexing command. Videos without transcripts are not searched. Scanned PDFs without selectable text require OCR before indexing.
 - Menu sections pick resources by category. Employees can place a resource in a section by setting its category to the section name, for example `ATL Syllabus`, `Introduction to ATL`, `Timetable & Activities`, or `Notes & Resources`. All video resources appear under ATL Videos, and all PDF, Word, PowerPoint and Excel resources appear under Notes & Resources.
 - Hindi and Marathi questions are matched through a small editable glossary in `frontend/src/features/chatbot/search.ts`.
 
